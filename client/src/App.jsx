@@ -5,6 +5,7 @@ import {
   addDualHabit,
   acceptHabitInvite,
   declineHabitInvite,
+  nudgePartner,
   deleteHabit,
   toggleCompleteHabit,
   fetchAnalytics,
@@ -78,6 +79,15 @@ function App() {
       alert(err.message || "Failed to decline invite");
     }
   }, [loadHabits]);
+
+  const handleNudge = useCallback(async (habitId) => {
+    try {
+      const res = await nudgePartner(habitId);
+      alert(res.message);
+    } catch (err) {
+      alert(err.message || "Failed to send nudge email");
+    }
+  }, []);
 
   const handleAddHabit = async (e) => {
     e.preventDefault();
@@ -201,6 +211,7 @@ function App() {
                 onToggle={handleToggleComplete}
                 onAcceptInvite={handleAcceptInvite}
                 onDeclineInvite={handleDeclineInvite}
+                onNudge={handleNudge}
               />
             ))}
           </div>

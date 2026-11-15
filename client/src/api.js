@@ -53,6 +53,16 @@ export const declineHabitInvite = async (id) => {
   return await response.text();
 };
 
+export const nudgePartner = async (habitId) => {
+  const response = await fetch(`${BASE_URL}/api/habits/nudge`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ habitId }),
+  });
+  if (!response.ok) throw new Error(await response.text());
+  return await response.json();
+};
+
 export const deleteHabit = async (name) => {
   const response = await fetch(
     `${BASE_URL}/api/delete/${encodeURIComponent(name)}`,
@@ -80,11 +90,11 @@ export const fetchAnalytics = async () => {
   return await response.json();
 };
 
-export const registerUser = async (username, password) => {
+export const registerUser = async (username, password, email) => {
   const response = await fetch(`${BASE_URL}/api/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username, password, email }),
   });
   if (!response.ok) throw new Error(await response.text());
   return await response.text();

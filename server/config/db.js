@@ -13,12 +13,14 @@ const initialiseDB = async () => {
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
         username TEXT NOT NULL UNIQUE,
+        email TEXT UNIQUE,
         password_hash TEXT NOT NULL,
         invite_code TEXT UNIQUE
       );
     `);
 
     await db.query(`
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT UNIQUE;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS invite_code TEXT UNIQUE;
     `);
 

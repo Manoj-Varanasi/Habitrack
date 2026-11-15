@@ -9,7 +9,7 @@ const generateInviteCode = () => {
 };
 
 const register = async (req, res) => {
-  const { username, password } = req.body;
+  const { username, password, email } = req.body;
 
   if (!username || !password) {
     return res.status(400).send("Missing username or password");
@@ -17,19 +17,19 @@ const register = async (req, res) => {
 
   try {
     const existingUser = await db.query(
-      "SELECT * FROM users WHERE username = $1",
-      [username]
+      "SELECT * FROM users WHERE username = $1 OR (email IS NOT NULL AND email = $2)",
+      [username, email || ""]
     );
     if (existingUser.rows.length > 0) {
-      return res.status(400).send("Username already exists");
+      return res.status(400).send("Username or Email already exists");
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
     const inviteCode = generateInviteCode();
 
     await db.query(
-      "INSERT INTO users (username, password_hash, invite_code) VALUES ($1, $2, $3)",
-      [username, passwordHash, inviteCode]
+      "INSERT INTO users (username, password_hash, invite_code, email) VALUES ($1, $2, $3, $4)",
+      [username, passwordHash, inviteCode, email ? email.trim().toLowerCase() : null]
     );
 
     res.status(200).send("User registered successfully!");

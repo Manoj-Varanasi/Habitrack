@@ -1,4 +1,9 @@
 const { db } = require("../config/db");
+const {
+  sendDualHabitInviteEmail,
+  sendStreakNudgeEmail,
+  sendStreakReviveEmail,
+} = require("../config/emailService");
 
 // Calculates streak for a solo habit
 const getHabitStreak = async (habitId) => {
@@ -164,6 +169,20 @@ const addDualHabit = async (req, res) => {
       habit2Id,
       habit1Id,
     ]);
+
+    // Send email notification to partner if they have an email registered
+    const partnerUser = await db.query(
+      "SELECT username, email FROM users WHERE id = $1",
+      [partnerId]
+    );
+    if (partnerUser.rows.length > 0 && partnerUser.rows[0].email) {
+      sendDualHabitInviteEmail(
+        partnerUser.rows[0].email,
+        partnerUser.rows[0].username,
+        req.user.username,
+        name.trim()
+      ).catch((err) => console.error("Email send error:", err));
+    }
 
     res.status(200).send(`Dual habit invite for '${name}' sent to partner!`);
   } catch (error) {
@@ -346,6 +365,76 @@ const getAnalytics = async (req, res) => {
   }
 };
 
+// 10. Nudge / Revive Email to Dual Habit Partner (with 3-day inactivity check)
+const nudgePartner = async (req, res) => {
+  const { habitId } = req.body;
+  const currentUserId = req.user.id;
+
+  try {
+    const habitQuery = await db.query(
+      `SELECT h.name, h.partner_id, h.is_dual, h.pair_habit_id, u.username AS partner_username, u.email AS partner_email
+       FROM habits h
+       JOIN users u ON h.partner_id = u.id
+       WHERE h.id = $1 AND h.user_id = $2`,
+      [habitId, currentUserId]
+    );
+
+    if (habitQuery.rows.length === 0) {
+      return res.status(404).send("Dual habit not found");
+    }
+
+    const habit = habitQuery.rows[0];
+    if (!habit.partner_email) {
+      return res.status(400).send("Your partner hasn't registered an email address.");
+    }
+
+    // 🛑 3-Day Inactivity Check: Has the partner completed ANY habit in the last 3 days?
+    const threeDaysAgo = new Date();
+    threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+    const dateLimit = threeDaysAgo.toISOString().split("T")[0];
+
+    const activityCheck = await db.query(
+      `SELECT COUNT(*)::int AS recent_count
+       FROM completions c
+       JOIN habits h ON c.habit_id = h.id
+       WHERE h.user_id = $1 AND c.date >= $2`,
+      [habit.partner_id, dateLimit]
+    );
+
+    const isInactive = activityCheck.rows[0].recent_count === 0;
+
+    if (isInactive) {
+      // Send the gentle "Revive" email instead of a nagging daily reminder
+      await sendStreakReviveEmail(
+        habit.partner_email,
+        habit.partner_username,
+        req.user.username,
+        habit.name
+      );
+      return res.json({
+        message: `Revive invitation sent to ${habit.partner_username}! (Account was inactive for 3+ days)`,
+      });
+    }
+
+    // Otherwise, partner is active: send active streak nudge
+    const streak = await getDualHabitStreak(habitId, habit.pair_habit_id);
+    await sendStreakNudgeEmail(
+      habit.partner_email,
+      habit.partner_username,
+      req.user.username,
+      habit.name,
+      streak
+    );
+
+    res.json({
+      message: `Nudge email sent to ${habit.partner_username}!`,
+    });
+  } catch (error) {
+    console.error("Error nudging partner:", error);
+    res.status(500).send("Failed to send nudge email");
+  }
+};
+
 module.exports = {
   getHabits,
   addHabit,
@@ -356,4 +445,5 @@ module.exports = {
   clearHabits,
   toggleComplete,
   getAnalytics,
+  nudgePartner,
 };

@@ -4,6 +4,7 @@ import { loginUser, registerUser } from "../api";
 function AuthScreen({ onLoginSuccess }) {
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState({ text: "", isError: false });
 
@@ -18,9 +19,10 @@ function AuthScreen({ onLoginSuccess }) {
         localStorage.setItem("username", data.username);
         onLoginSuccess();
       } else {
-        await registerUser(username, password);
+        await registerUser(username, password, email);
         setIsLogin(true);
         setPassword("");
+        setEmail("");
         setMessage({
           text: "Registration successful! Please log in.",
           isError: false,
@@ -79,6 +81,22 @@ function AuthScreen({ onLoginSuccess }) {
               className="w-full px-4 py-2 bg-[#251712] border border-[#CDB494]/30 rounded-lg text-sm text-[#F6EFE5] placeholder-[#928464] focus:outline-none"
             />
           </div>
+
+          {!isLogin && (
+            <div>
+              <label className="block text-xs font-bold text-[#7F2F07] mb-1">
+                Email Address (for dual streak alerts)
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="your.email@example.com"
+                className="w-full px-4 py-2 bg-[#251712] border border-[#CDB494]/30 rounded-lg text-sm text-[#F6EFE5] placeholder-[#928464] focus:outline-none"
+              />
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-bold text-[#7F2F07] mb-1">

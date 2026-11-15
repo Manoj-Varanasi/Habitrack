@@ -1,6 +1,6 @@
 import React from "react";
 
-function HabitCard({ habit, onToggle, onAcceptInvite, onDeclineInvite }) {
+function HabitCard({ habit, onToggle, onAcceptInvite, onDeclineInvite, onNudge }) {
   const isDual = habit.is_dual;
   const isPendingMyAcceptance = habit.invite_status === "pending";
   const isPendingPartnerAcceptance = habit.partner_invite_status === "pending";
@@ -127,9 +127,21 @@ function HabitCard({ habit, onToggle, onAcceptInvite, onDeclineInvite }) {
           </span>
         </button>
 
-        <div className="flex items-center gap-1.5 font-bold text-xs bg-[#E0B17D]/30 px-2.5 py-1 rounded-lg border border-[#CDB494]/40 text-[#7F2F07]">
-          <span>{isDual ? "⚔️" : "🔥"}</span>
-          <span>{habit.streak || 0}</span>
+        <div className="flex items-center gap-2">
+          {isDual && !partnerCompleted && !isPendingPartnerAcceptance && (
+            <button
+              onClick={() => onNudge(habit.id)}
+              title={`Send email reminder to ${habit.partner_username || "partner"}`}
+              className="px-2 py-0.5 bg-[#AB5419]/20 hover:bg-[#AB5419] hover:text-white text-[#7F2F07] font-bold text-[10px] rounded transition-colors"
+            >
+              🔔 Nudge
+            </button>
+          )}
+
+          <div className="flex items-center gap-1.5 font-bold text-xs bg-[#E0B17D]/30 px-2.5 py-1 rounded-lg border border-[#CDB494]/40 text-[#7F2F07]">
+            <span>{isDual ? "⚔️" : "🔥"}</span>
+            <span>{habit.streak || 0}</span>
+          </div>
         </div>
       </div>
     </div>
