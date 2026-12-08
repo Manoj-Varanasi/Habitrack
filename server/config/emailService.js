@@ -1,7 +1,7 @@
 const SENDER_NAME = "HabitTracker";
 
 const getAppUrl = () =>
-  process.env.APP_URL || "https://habitrack-app.onrender.com";
+  process.env.APP_URL || "https://habitrack-frontend.onrender.com";
 
 const buildEmailHtml = ({ bodyHtml, ctaText }) => `
   <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #E0B17D; padding: 24px; color: #2A1A0F;">
