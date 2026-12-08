@@ -181,7 +181,11 @@ const addDualHabit = async (req, res) => {
         partnerUser.rows[0].username,
         req.user.username,
         name.trim()
-      ).catch((err) => console.error("Email send error:", err));
+      )
+        .then((res) => {
+          if (!res.ok) console.error("Invite email failed:", res.error);
+        })
+        .catch((err) => console.error("Email send error:", err));
     }
 
     res.status(200).send(`Dual habit invite for '${name}' sent to partner!`);
@@ -403,31 +407,38 @@ const nudgePartner = async (req, res) => {
 
     const isInactive = activityCheck.rows[0].recent_count === 0;
 
+    let emailResult;
+    let successMessage;
+
     if (isInactive) {
       // Send the gentle "Revive" email instead of a nagging daily reminder
-      await sendStreakReviveEmail(
+      emailResult = await sendStreakReviveEmail(
         habit.partner_email,
         habit.partner_username,
         req.user.username,
         habit.name
       );
-      return res.json({
-        message: `Revive invitation sent to ${habit.partner_username}! (Account was inactive for 3+ days)`,
-      });
+      successMessage = `Revive invitation sent to ${habit.partner_username}! (Account was inactive for 3+ days)`;
+    } else {
+      // Otherwise, partner is active: send active streak nudge
+      const streak = await getDualHabitStreak(habitId, habit.pair_habit_id);
+      emailResult = await sendStreakNudgeEmail(
+        habit.partner_email,
+        habit.partner_username,
+        req.user.username,
+        habit.name,
+        streak
+      );
+      successMessage = `Nudge email sent to ${habit.partner_username}!`;
     }
 
-    // Otherwise, partner is active: send active streak nudge
-    const streak = await getDualHabitStreak(habitId, habit.pair_habit_id);
-    await sendStreakNudgeEmail(
-      habit.partner_email,
-      habit.partner_username,
-      req.user.username,
-      habit.name,
-      streak
-    );
+    if (!emailResult.ok) {
+      return res.status(502).send(emailResult.error);
+    }
 
     res.json({
-      message: `Nudge email sent to ${habit.partner_username}!`,
+      message: successMessage,
+      messageId: emailResult.messageId,
     });
   } catch (error) {
     console.error("Error nudging partner:", error);
